@@ -36,6 +36,9 @@ const fullTs=j&&(j.fullTs||j.generated)||0;
 let missing=false;
 try{const names=[...readFileSync("index.html","utf8").matchAll(/^add\(\[[^\]]*\],\{name:"([^"]+)"/gm)].map(m=>m[1]);
   const have=new Set(Object.keys((j&&j.teams)||{}));missing=names.some(n=>!have.has(n.replace(/\\x([0-9A-F]{2})/gi,(_,h)=>String.fromCharCode(parseInt(h,16)))));}catch(e){}
-if(!j||NOW-fullTs>24*36e5||fullTs<lastSlot()||missing)console.log("full");
+// a fix that must reach the snapshot before the next slot: set this to the merge time → one full run right away
+// (2 Dec 2026: GOG–Kielce was saved as 0–0 at kick-off, so no live score until the fix ran)
+const FULL_AFTER=Date.UTC(2026,11,2,18,5);
+if(!j||NOW-fullTs>24*36e5||fullTs<lastSlot()||missing||(fullTs<FULL_AFTER&&NOW>=FULL_AFTER))console.log("full");
 else if(next!==null&&next<=0)console.log("live");
 else console.log("sleep");
