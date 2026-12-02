@@ -1014,6 +1014,12 @@ function liveIsStale(e,selected,name){
   const ttl=d&&d.liveGame?LIVE_TTL_INGAME:selected?LIVE_TTL:LIVE_TTL_BG;
   return now-(e.ts||0)>ttl;
 }
+// EHF games saved as 0–0 before the 2 Dec fix (Barça–GOG 26 Nov): the real score is in the match stats' Goals row.
+function ehfScoreFix(r){
+  if(!r||!r.ehm||!/^0[–-]0$/.test(r.score||""))return r;
+  const g=((r.stats&&r.stats.stats)||[]).find(x=>x.label==="Goals"),a=g&&+g.me,b=g&&+g.op;
+  return g&&a+b>0?{...r,score:a+"–"+b,result:a>b?"W":a<b?"L":"D"}:r;
+}
 function mergeLive(team,e){
   const d=e&&e.data;if(!d)return team;
   const hasNews=d.news&&d.news.length;
@@ -1023,7 +1029,7 @@ function mergeLive(team,e){
   if(d.trot)out.trot=d.trot;
   if(d.upcoming)out.upcoming=d.upcoming;
   if(d.lineup)out.lineup=d.lineup;
-  if(d.recentResults&&d.recentResults.length){out.recentResults=d.recentResults;out._liveFields.results=true;}
+  if(d.recentResults&&d.recentResults.length){out.recentResults=d.recentResults.map(ehfScoreFix);out._liveFields.results=true;}
   if(d.nextGame){const g={...d.nextGame};if(g.ts){const x=new Date(g.ts);g.date=fmtDay(x);if(g.time!=="–")g.time=fmtTime(x);}out.nextGame=g;}
   if(d.standing){out._liveFields.standing=true;const s={...team.standing};Object.keys(d.standing).forEach(k=>{if(d.standing[k]!==undefined)s[k]=d.standing[k]; /* null = "unknown now": don't keep May's number */});out.standing=s;}
   // Live source but no table: blank it rather than show last season's numbers.
