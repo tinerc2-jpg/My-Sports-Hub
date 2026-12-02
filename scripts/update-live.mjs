@@ -441,8 +441,10 @@ async function ehfMatchStats(id,team,row){
   const r=await fetch("https://www.eurohandball.com/umbraco/api/matchdetailapi/GetMatchDetailStatistic?matchId="+id,{headers:{Accept:"application/json"}});
   if(!r.ok)throw new Error("HTTP "+r.status);
   const j=await r.json(),H=j.homeStatistics,G=j.guestStatistics;
-  if(!H||!G||!j.isAfterMatch)return null;
+  if(!H||!G||!j.isAfterMatch){if(/^0[–-]0$/.test(row.score||""))row._drop=1;return null;} // a 0–0 "result" of a game not played yet
   const me=row.home?H:G,op=row.home?G:H;
+  // the final score from the match itself (repairs rows saved as 0–0 before the fix above)
+  if(me.totalGoals!=null&&op.totalGoals!=null&&+me.totalGoals+ +op.totalGoals>0){const a=+me.totalGoals,b=+op.totalGoals;row.score=a+"–"+b;row.result=a>b?"W":a<b?"L":"D";}
   const v=(o,k,pct)=>o[k]==null?"–":String(o[k])+(pct?"%":"");
   const stats=[["Goals","totalGoals"],["Shots","totalShots"],["Shooting %","shotEfficiency",1],["7m goals","goals7meters"],["Missed shots","totalMisses"],
     ["Technical faults","technicalFaults"],["2-min suspensions","suspensions2minutes"],["Yellow cards","warnings"]]
@@ -468,7 +470,9 @@ async function ehfFor(team){
     if(st.isLive){
       const min=parseInt(String(st.time||""),10);
       out.live={opponent:name,score:(me??0)+"–"+(op??0),detail:/half.?time|pause|^ht$/i.test(String(st.phase||""))?"Pause":min?min+"'":String(st.phase||"Live")};
-    }else if(me!=null&&op!=null&&when.getTime()<now)
+    // The feed lists games that haven't started as 0–0 (state 0): only a game with goals is a result
+    // (GOG–Kielce 2 Dec and Barça–GOG 26 Nov were saved as 0–0 draws at kick-off).
+    }else if(me!=null&&op!=null&&me+op>0&&st.state!==1&&when.getTime()<now)
       out.results.push({opponent:name,score:me+"–"+op,result:me>op?"W":me<op?"L":"D",date:fmtDK(when,{day:"numeric",month:"short"}),ts:when.getTime(),ehm:m.matchID,home:home?1:0});
     else if(when.getTime()>now-3*3600e3&&(!out.next||when<out.next.d))out.next={d:when,name,id:m.matchID};
   }
@@ -953,6 +957,7 @@ for(const t of [...Object.values(api.DB),...extraTeams]){
         try{const st=r.hbm?await hbMatchStats(r.hbm,t):r.ehm?await ehfMatchStats(r.ehm,t,r):await api.fetchEspnSummary(r.sp,r.lg,r.ev,r.tid);if(st){r.stats=st;got++;}else none++;}
         catch(e){none++;console.log(`    match stats ${key}:`,e.message);}
       }
+      if(data.recentResults.some(r=>r._drop)){console.log("    dropped 0–0 rows of games not played: "+data.recentResults.filter(r=>r._drop).map(r=>r.opponent).join(", "));data.recentResults=data.recentResults.filter(r=>!r._drop);}
       if(got+reused+none)console.log(`    match stats: ${got} new, ${reused} reused, ${none} without stats`+(got?" · e.g. "+JSON.stringify(data.recentResults.find(r=>r.stats).stats).slice(0,160):""));
     }
     // Kick-off check: ESPN's team schedule can lag behind a rescheduled time (Betis–Barcelona showed 18:00, real
