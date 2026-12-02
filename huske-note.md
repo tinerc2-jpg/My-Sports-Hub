@@ -13,3 +13,5 @@
 **Gjort 12/11 (2), live:** påmindelseskort efter holdvalg; Rune-rangering fra Wikipedia (#433); Opdatér-knap giver besked; "Forstået – log ind" fører til konto-kortet.
 
 **Næste idéer:** eget domæne (fx mysportshub.dk), del i fangrupper (GOG, FC Fredericia).
+
+**2/12:** EHF-feed viser ustartede kampe som 0–0 → blev gemt som uafgjort og stoppede live (GOG–Kielce). Rettet (#160–#162). Robot kører kun fuldt kl. 6/8/14/20 – ny kode kommer først der; `FULL_AFTER` i robot-when.mjs tvinger én fuld kørsel, og det kørende job skal annulleres (Tine trykker Cancel – Claude må ikke).
