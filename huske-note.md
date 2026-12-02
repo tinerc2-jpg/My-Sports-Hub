@@ -1,4 +1,4 @@
-# Huske-note (12. nov 2026)
+# Huske-note (2. dec 2026)
 
 **Mål:** My Sports Hub – sportsapp til Tine på Vercel (https://sportshubdk-sigma.vercel.app); robot opdaterer live.json. Nu: udbrede appen.
 
