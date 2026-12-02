@@ -957,6 +957,9 @@ for(const t of [...Object.values(api.DB),...extraTeams]){
         try{const st=r.hbm?await hbMatchStats(r.hbm,t):r.ehm?await ehfMatchStats(r.ehm,t,r):await api.fetchEspnSummary(r.sp,r.lg,r.ev,r.tid);if(st){r.stats=st;got++;}else none++;}
         catch(e){none++;console.log(`    match stats ${key}:`,e.message);}
       }
+      // rows saved as 0–0 whose (reused) stats know the real score (Barça–GOG 26 Nov)
+      data.recentResults=data.recentResults.map(r=>{if(!r.ehm||!/^0[–-]0$/.test(r.score||""))return r;const g=((r.stats&&r.stats.stats)||[]).find(x=>x.label==="Goals"),a=g&&+g.me,b=g&&+g.op;
+        return g&&a+b>0?{...r,score:a+"–"+b,result:a>b?"W":a<b?"L":"D"}:r;});
       if(data.recentResults.some(r=>r._drop)){console.log("    dropped 0–0 rows of games not played: "+data.recentResults.filter(r=>r._drop).map(r=>r.opponent).join(", "));data.recentResults=data.recentResults.filter(r=>!r._drop);}
       if(got+reused+none)console.log(`    match stats: ${got} new, ${reused} reused, ${none} without stats`+(got?" · e.g. "+JSON.stringify(data.recentResults.find(r=>r.stats).stats).slice(0,160):""));
     }
