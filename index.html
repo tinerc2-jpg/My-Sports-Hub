@@ -985,6 +985,7 @@ let _snap=null,_snapTs=0,_snapApiBlocked=0;
 let VAPID_PUB=lsGet("msh-vapid"); // Web Push public key, published by the robot in live.json.push
 // Whole-league clubs that aren't in DB (e.g. every Superliga club), listed by the robot in live.json.
 let EXTRA=lsGet("msh-extra")||[];
+const LIVE_API=(location.hostname.endsWith("vercel.app")||location.hostname==="localhost"?"":"https://sportshubdk-sigma.vercel.app")+"/api/live";
 const SNAPSHOT_API="https://api.github.com/repos/tinerc2-jpg/My-Sports-Hub/contents/live.json?ref=live-data";
 // A game is on (or about to start) for this cached entry: refresh fast and read the freshest snapshot.
 function liveWindow(e){const d=e&&e.data,k=d&&d.nextGame&&!d.nextGame.tba&&d.nextGame.ts,now=Date.now();return !!(d&&(d.liveGame||(k&&now>k-(d.trot?120:60)*60e3&&now<k+150*60e3)));}
@@ -993,7 +994,9 @@ async function getSnapshot(fresh){
   // During live games the robot republishes every minute, but raw.githubusercontent caches for ~5 min,
   // so read the file through the GitHub API (no cache; GitHub allows 60 requests/hour per visitor, so at most one per 75 s), else the raw file.
   let j=null;
-  if(fresh&&!(_snapApiBlocked>Date.now()))j=await fetchJSON(SNAPSHOT_API,{Accept:"application/vnd.github.raw"}).catch(()=>{_snapApiBlocked=Date.now()+10*60*1000;return null;});
+  // Own Vercel endpoint first (12 Dec 2026): always fresh, no 60/hour limit. Falls back to GitHub below.
+  if(fresh)j=await fetchJSON(LIVE_API).catch(()=>null);
+  if(!j&&fresh&&!(_snapApiBlocked>Date.now()))j=await fetchJSON(SNAPSHOT_API,{Accept:"application/vnd.github.raw"}).catch(()=>{_snapApiBlocked=Date.now()+10*60*1000;return null;});
   if(!j)j=await fetchJSON(SNAPSHOT_URL+"?t="+Math.floor(Date.now()/300000));
   _snap=j.teams||{};_snapTs=Date.now();_snapSync=j.sync||{};
   if(j.push&&j.push.vapid&&j.push.vapid!==VAPID_PUB){VAPID_PUB=j.push.vapid;lsSet("msh-vapid",VAPID_PUB);}

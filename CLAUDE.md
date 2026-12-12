@@ -58,6 +58,8 @@ Single-file web app (`index.html`): a landing page plus a React 18 fan dashboard
 - Reminder offer (12 Nov 2026): `ReminderOffer` above `WhatsNew` on home (hidden once closed `msh-remind-offer` or any push pref exists): one tap = start reminder for every favourite + morning summary; `msh-remind-all` makes the favKey effect give new favourites the start reminder too.
 - Share as image (12 Nov 2026): `ShareResult` (MatchSheet, "📤 Del seneste resultat" under results, "📤 Del stillingen" under a live box without stats) draws a 1080×1080 PNG (`resultCard`: home team first, score, SEJR/NEDERLAG/UAFGJORT or LIVE, up to 3 goals per side, "My Sports Hub" + link) and shares it with `navigator.share({files})`, else a sheet with "Gem billede"/"Kopiér tekst". Score games only (not golf/F1/tennis sets/Trav). GoatCounter event `share/result|live`. Sheets: `_sheets` stack – only the top sheet reacts to back/Escape; a self-closing sheet's history.back is ignored for 500 ms (`progPop`), so nested sheets and the team page survive.
 
+- Live endpoint (12 Dec 2026, owner): `api/live.js` serves live.json fresh (newest `live-data` sha via git info/refs, raw by sha, CDN s-maxage=15). `getSnapshot(true)` tries `LIVE_API` first, then GitHub API, then raw. Before this, the 60 req/h API limit + raw's 5-min cache delayed scores 5–10 min (Fulham–Brentford).
+
 ## Known issues / TODO
 - **Next session (owner, 14 Oct 2026 evening):**
   1. ~~Superliga, Premier League, Serie A~~ done via `LEAGUE_TEAMS` (den.1, eng.1, ita.1).
